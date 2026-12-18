@@ -759,6 +759,20 @@ body.lock{overflow:hidden}
       });
     }, { threshold: 0.12, rootMargin: '0px 0px -6% 0px' });
     revealEls.forEach(el => revealIO.observe(el));
+    // Salvaguarda: itens de [data-stagger] cortados por um contentor com overflow:hidden
+    // (ex.: último item de "Para quem é" no mobile) nunca intersectam; revelar quando o grupo entra no ecrã.
+    const groupIO = new IntersectionObserver((entries) => {
+      entries.forEach(e => {
+        if (!e.isIntersecting) return;
+        groupIO.unobserve(e.target);
+        setTimeout(() => e.target.querySelectorAll(':scope > .reveal:not(.is-in)').forEach(c => {
+          revealIO.unobserve(c); c.classList.remove('above'); c.classList.add('is-in');
+          clearTimeout(c._t); c._t = setTimeout(() => c.classList.add('done'), 1700);
+          c.querySelectorAll('[data-count]').forEach(countUp);
+        }), 1200);
+      });
+    }, { threshold: 0.12 });
+    document.querySelectorAll('[data-stagger]').forEach(g => groupIO.observe(g));
   } else { revealEls.forEach(el => el.classList.add('is-in')); }
 
   if (!reduce) {
