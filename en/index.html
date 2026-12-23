@@ -22,12 +22,11 @@ n.queue=[];t=b.createElement(e);t.async=!0;
 t.src=v;s=b.getElementsByTagName(e)[0];
 s.parentNode.insertBefore(t,s)}(window, document,'script',
 'https://connect.facebook.net/en_US/fbevents.js');
+var __jsfConsent=null;try{__jsfConsent=localStorage.getItem('jsf_cookie_consent_v1');}catch(e){}
+fbq('consent', __jsfConsent==='all' ? 'grant' : 'revoke'); // RGPD: o pixel só envia dados após "Accept"
 fbq('init', '1609154350110510');
 fbq('track', 'PageView');
 </script>
-<noscript><img height="1" width="1" style="display:none"
-src="https://www.facebook.com/tr?id=1609154350110510&ev=PageView&noscript=1"
-alt=""/></noscript>
 <!-- End Meta Pixel Code -->
 
 <!-- GHL External Tracking -->
@@ -607,7 +606,7 @@ FOOTER
   </div>
 </aside>
 
-<script src="/assets/script.js?v=26" defer></script>
+<script src="/assets/script.js?v=27" defer></script>
 <script src="https://link.msgsndr.com/js/form_embed.js" async></script>
 </body>
 </html>

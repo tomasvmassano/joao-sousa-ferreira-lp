@@ -184,58 +184,30 @@
     } catch (_) { return false; }
   };
 
+  // Lead: só no sucesso confirmado do formulário GHL.
+  // Depois de gravar o contacto, o iframe do GHL envia ["set-sticky-contacts","_ud","{...id...}"].
+  // Erros de validação não enviam esta mensagem (verificado a 23/12/2026). Nenhum outro sinal conta.
+  // eventID único por submissão (contacto + instante); a CAPI gerida pela Meta herda-o do browser,
+  // por isso browser e servidor deduplicam e respeitam o mesmo consentimento.
+  const leadsVistos = new Map(); // contacto -> instante, contra repetições da mesma submissão
   window.addEventListener('message', (e) => {
     if (!isGhlOrigin(e.origin)) return;
-
-    // Diagnóstico: guarda o payload completo para inspeção no DevTools.
-    try {
-      window.__jsf_ghl_msgs.push({ origin: e.origin, data: e.data, t: Date.now() });
-      if (window.__jsf_ghl_msgs.length > 50) window.__jsf_ghl_msgs.shift();
-      // eslint-disable-next-line no-console
-      console.log('[JSF][GHL postMessage]', e.origin, e.data);
-    } catch (_) {}
-
-    if (!e.data) return;
-
-    // Normaliza payload: pode vir string, pode vir objecto.
-    let payload = e.data;
-    if (typeof payload === 'string') {
-      try { payload = JSON.parse(payload); } catch (_) { /* keep string */ }
+    let d = e.data;
+    if (typeof d === 'string') {
+      if (d.indexOf('set-sticky-contacts') === -1) return;
+      try { d = JSON.parse(d); } catch (_) { return; }
     }
-    if (typeof payload !== 'object' || payload === null) return;
-
-    const type = String(
-      payload.type || payload.event || payload.action || payload.name || ''
-    ).toLowerCase();
-
-    // Serializa o payload inteiro em lowercase para fazer match "contains"
-    // em qualquer campo (defensivo contra variações do GHL).
-    let flat = '';
-    try { flat = JSON.stringify(payload).toLowerCase(); } catch (_) {}
-
-    const isSuccess = (
-      type === 'jsf_form_success'
-      || type.includes('form_submit_success')
-      || type.includes('form_submitted')
-      || type.includes('form_success')
-      || type === 'submitted'
-      || type === 'success'
-      || (payload.success === true && (type.includes('form') || flat.includes('form')))
-      || flat.includes('"form_submit_success"')
-      || flat.includes('"formsubmitsuccess"')
-      || flat.includes('"formsubmitted"')
-    );
-    if (!isSuccess) return;
-
-    const eventId = payload.event_id
-                 || payload.eventId
-                 || payload.submission_id
-                 || payload.submissionId
-                 || ('jsf_lead_' + (crypto.randomUUID
-                                     ? crypto.randomUUID()
-                                     : Date.now() + '_' + Math.random().toString(36).slice(2)));
-
-    window.JSFTrackLead(eventId);
+    if (!Array.isArray(d) || d[0] !== 'set-sticky-contacts' || d[1] !== '_ud') return;
+    let c = d[2];
+    if (typeof c === 'string') { try { c = JSON.parse(c); } catch (_) { return; } }
+    const id = c && typeof c === 'object' ? String(c.id || c.customer_id || c.contact_id || '') : '';
+    if (!/^[A-Za-z0-9_-]{6,64}$/.test(id)) return;
+    const agora = Date.now();
+    const ultimo = leadsVistos.get(id);
+    if (ultimo && agora - ultimo < 60000) return;
+    leadsVistos.set(id, agora);
+    try { window.__jsf_ghl_msgs.push({ origin: e.origin, data: 'lead', t: agora }); } catch (_) {}
+    window.JSFTrackLead('ghl_' + id + '_' + agora);
   });
 
   // ---------- cookie banner (Consent Mode v2 stub) ----------
@@ -254,11 +226,16 @@
     if (stickyCta) stickyCta.classList.remove('sticky-cta--with-cookie');
 
     // gtag('consent', 'update', { ... }) — integrar quando a tag estiver instalada
-    if (mode === 'all' && typeof window.fbq === 'function') {
-      try { window.fbq('consent', 'grant'); } catch (_) {}
+    if (typeof window.fbq === 'function') {
+      try { window.fbq('consent', mode === 'all' ? 'grant' : 'revoke'); } catch (_) {}
     }
-    track('cookie_consent', { mode });
+    if (mode === 'all') track('cookie_consent', { mode });
   };
+  // Alterar preferências: o link do rodapé volta a mostrar o aviso
+  document.querySelectorAll('footer a[href="#cookies"]').forEach(a => a.addEventListener('click', (e) => {
+    if (!cookie) return; e.preventDefault(); cookie.hidden = false;
+    if (stickyCta) stickyCta.classList.add('sticky-cta--with-cookie');
+  }));
   cookie?.querySelector('[data-cookie-accept]')?.addEventListener('click', () => setConsent('all'));
   cookie?.querySelector('[data-cookie-essential]')?.addEventListener('click', () => setConsent('essential'));
 
