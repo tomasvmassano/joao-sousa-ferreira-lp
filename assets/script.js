@@ -157,6 +157,10 @@
       if (!eventId || enviados.has(eventId)) return;
       if (typeof window.fbq !== 'function') return;
       enviados.add(eventId);
+      // Sem "Accept all" no momento da submissão, a Lead não é registada de todo: um
+      // fbq('track') com o consentimento revogado ficava em fila e seguia para a Meta se o
+      // visitante aceitasse mais tarde. Assim nunca há envio retroativo.
+      if (window.__jsfConsent !== 'all') return;
       // Payload vazio deliberadamente — Meta recomenda não enviar PII do form
       // (nome/e-mail/telefone/empresa) sem base legal e configuração de
       // privacidade apropriadas. O eventID permite dedup com CAPI quando esta
@@ -213,15 +217,29 @@
   // ---------- cookie banner (Consent Mode v2 stub) ----------
   const cookie = document.querySelector('[data-cookie]');
   const STORAGE_KEY = 'jsf_cookie_consent_v1';
-  const consent = localStorage.getItem(STORAGE_KEY);
+  let consent = null;
+  try { consent = localStorage.getItem(STORAGE_KEY); } catch (_) {}
 
-  if (cookie && !consent) {
+  // Com o aviso aberto, o botão fixo sobe para cima dele (a qualquer largura), para nunca
+  // tapar "Essentials only" / "Accept all". A posição acompanha a altura real do aviso.
+  const posicionarSticky = () => {
+    if (!stickyCta || !cookie || cookie.hidden) return;
+    const topo = cookie.getBoundingClientRect().top;
+    stickyCta.style.setProperty('--jsf-sticky-bottom', Math.max(0, Math.round(window.innerHeight - topo + 12)) + 'px');
+  };
+  const mostrarAviso = () => {
+    if (!cookie) return;
     cookie.hidden = false;
     if (stickyCta) stickyCta.classList.add('sticky-cta--with-cookie');
-  }
+    posicionarSticky();
+  };
+  window.addEventListener('resize', posicionarSticky, { passive: true });
+
+  if (cookie && !consent) mostrarAviso();
 
   const setConsent = (mode) => {
-    localStorage.setItem(STORAGE_KEY, mode);
+    try { localStorage.setItem(STORAGE_KEY, mode); } catch (_) {}
+    window.__jsfConsent = mode;
     if (cookie) cookie.hidden = true;
     if (stickyCta) stickyCta.classList.remove('sticky-cta--with-cookie');
 
@@ -233,8 +251,7 @@
   };
   // Alterar preferências: o link do rodapé volta a mostrar o aviso
   document.querySelectorAll('footer a[href="#cookies"]').forEach(a => a.addEventListener('click', (e) => {
-    if (!cookie) return; e.preventDefault(); cookie.hidden = false;
-    if (stickyCta) stickyCta.classList.add('sticky-cta--with-cookie');
+    if (!cookie) return; e.preventDefault(); mostrarAviso();
   }));
   cookie?.querySelector('[data-cookie-accept]')?.addEventListener('click', () => setConsent('all'));
   cookie?.querySelector('[data-cookie-essential]')?.addEventListener('click', () => setConsent('essential'));

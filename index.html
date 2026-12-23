@@ -926,6 +926,10 @@ body.lock{overflow:hidden}
     return (eventId) => {
       if (!eventId || sent.has(eventId) || typeof window.fbq !== 'function') return;
       sent.add(eventId);
+      // Sem "Aceitar" no momento da submissão, a Lead não é registada de todo: um fbq('track')
+      // com o consentimento revogado ficava em fila e seguia para a Meta se o visitante
+      // aceitasse mais tarde. Assim nunca há envio retroativo.
+      if (window.__jsfConsent !== 'all') return;
       window.fbq('track', 'Lead', {}, { eventID: eventId });
     };
   })();
@@ -968,6 +972,7 @@ body.lock{overflow:hidden}
   if (cookie && !consent) { cookie.hidden = false; if (stickyCta) stickyCta.classList.add('sticky-cta--with-cookie'); }
   const setConsent = (mode) => {
     try { localStorage.setItem(KEY, mode); } catch (_) {}
+    window.__jsfConsent = mode;
     if (cookie) cookie.hidden = true;
     if (stickyCta) stickyCta.classList.remove('sticky-cta--with-cookie');
     if (typeof window.fbq === 'function') { try { window.fbq('consent', mode === 'all' ? 'grant' : 'revoke'); } catch (_) {} }
