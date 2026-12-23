@@ -248,6 +248,7 @@
       try { window.fbq('consent', mode === 'all' ? 'grant' : 'revoke'); } catch (_) {}
     }
     if (mode === 'all') track('cookie_consent', { mode });
+    if (mode === 'all' && window.__jsfCarregarGhlTracking) window.__jsfCarregarGhlTracking();
   };
   // Alterar preferências: o link do rodapé volta a mostrar o aviso
   document.querySelectorAll('footer a[href="#cookies"]').forEach(a => a.addEventListener('click', (e) => {

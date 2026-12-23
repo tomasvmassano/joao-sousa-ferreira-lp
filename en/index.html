@@ -29,11 +29,18 @@ fbq('track', 'PageView');
 </script>
 <!-- End Meta Pixel Code -->
 
-<!-- GHL External Tracking -->
-<script
-  src="https://link.msgsndr.com/js/external-tracking.js"
-  data-tracking-id="tk_02d6a2314f5b4259b07c712576b630e6"
-></script>
+<!-- GHL External Tracking: só com "Aceitar" (cria o cookie lc_session e envia visitas ao GHL).
+     Os formulários GHL não dependem deste script (usam o form_embed.js) e funcionam sem ele. -->
+<script>
+window.__jsfCarregarGhlTracking = function () {
+  if (window.__jsfGhlTracking) return; window.__jsfGhlTracking = true;
+  var s = document.createElement('script');
+  s.src = 'https://link.msgsndr.com/js/external-tracking.js';
+  s.setAttribute('data-tracking-id', 'tk_02d6a2314f5b4259b07c712576b630e6');
+  document.head.appendChild(s);
+};
+if (__jsfConsent === 'all') window.__jsfCarregarGhlTracking();
+</script>
 <!-- End GHL External Tracking -->
 
 <link rel="preconnect" href="https://cdn.prod.website-files.com" crossorigin>
@@ -578,8 +585,8 @@ FOOTER
 
     <div class="footer__col">
       <span class="footer__heading">Legal</span>
-      <a href="#privacidade">Privacy Policy</a>
-      <a href="#termos">Terms of Service</a>
+      <a href="https://sfba.pt/info/politica-de-privacidade/">Privacy Policy</a>
+      <a href="https://sfba.pt/info/termos-e-condicoes/">Terms of Service</a>
       <a href="#cookies">Cookies Policy</a>
     </div>
   </div>
@@ -606,7 +613,7 @@ FOOTER
   </div>
 </aside>
 
-<script src="/assets/script.js?v=28" defer></script>
+<script src="/assets/script.js?v=29" defer></script>
 <script src="https://link.msgsndr.com/js/form_embed.js" async></script>
 </body>
 </html>

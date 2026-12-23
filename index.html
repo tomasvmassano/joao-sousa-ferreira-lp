@@ -30,8 +30,18 @@ fbq('track', 'PageView');
 </script>
 <!-- End Meta Pixel Code -->
 
-<!-- GHL External Tracking -->
-<script src="https://link.msgsndr.com/js/external-tracking.js" data-tracking-id="tk_02d6a2314f5b4259b07c712576b630e6"></script>
+<!-- GHL External Tracking: só com "Aceitar" (cria o cookie lc_session e envia visitas ao GHL).
+     Os formulários GHL não dependem deste script (usam o form_embed.js) e funcionam sem ele. -->
+<script>
+window.__jsfCarregarGhlTracking = function () {
+  if (window.__jsfGhlTracking) return; window.__jsfGhlTracking = true;
+  var s = document.createElement('script');
+  s.src = 'https://link.msgsndr.com/js/external-tracking.js';
+  s.setAttribute('data-tracking-id', 'tk_02d6a2314f5b4259b07c712576b630e6');
+  document.head.appendChild(s);
+};
+if (__jsfConsent === 'all') window.__jsfCarregarGhlTracking();
+</script>
 <!-- End GHL External Tracking -->
 
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -569,8 +579,8 @@ a{color:inherit}
       </div>
       <nav aria-label="Legal">
         <b>Legal</b>
-        <a href="#privacidade">Política de Privacidade</a>
-        <a href="#termos">Termos do serviço</a>
+        <a href="https://sfba.pt/info/politica-de-privacidade/">Política de Privacidade</a>
+        <a href="https://sfba.pt/info/termos-e-condicoes/">Termos do serviço</a>
         <a href="#cookies">Política de Cookies</a>
       </nav>
     </div>
@@ -977,6 +987,7 @@ body.lock{overflow:hidden}
     if (stickyCta) stickyCta.classList.remove('sticky-cta--with-cookie');
     if (typeof window.fbq === 'function') { try { window.fbq('consent', mode === 'all' ? 'grant' : 'revoke'); } catch (_) {} }
     if (mode === 'all') track('cookie_consent', { mode });
+    if (mode === 'all' && window.__jsfCarregarGhlTracking) window.__jsfCarregarGhlTracking();
   };
   // Alterar preferências: o link "Política de Cookies" do rodapé volta a mostrar o aviso
   document.querySelectorAll('footer a[href="#cookies"]').forEach(a => a.addEventListener('click', (e) => {
